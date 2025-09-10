@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>X-Clinicot — ניהול כרטסות</title>
+  <style>
+    :root{
+      --bg:#0b0f13; --card:#121820; --muted:#1b2330; --text:#e6edf3; --sub:#9fb0c3; --acc:#2dd4bf; --danger:#ef4444; --ok:#22c55e; --warn:#f59e0b;
+      --border:#263244;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial}
+    a{color:inherit;text-decoration:none}
+    .shell{display:flex;flex-direction:column;height:100%}
+    header{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--border);background:linear-gradient(180deg,#0b0f13,#0b0f13 60%,#0d141c)}
+    header img{height:28px;width:auto}
+    header h1{margin:0;font-size:16px;letter-spacing:.2px;font-weight:700}
+    header .sep{flex:1}
+    header .pill{padding:6px 10px;border:1px solid var(--border);border-radius:10px;background:var(--card);color:var(--sub)}
+    main{display:grid;grid-template-columns:380px 1fr;gap:14px;padding:14px;height:calc(100% - 60px)}
+    .pane{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;min-height:0}
+    .pane .head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--border);background:linear-gradient(180deg,#121820,#0f151d)}
+    .pane .head h2{margin:0;font-size:14px}
+    .tabs{display:flex;gap:6px}
+    .tab{padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:var(--muted);color:var(--sub);cursor:pointer}
+    .tab.active{background:#0f1722;color:var(--text);border-color:#334155}
+    .toolbar{display:flex;gap:8px;margin-inline-start:auto}
+    button, .btn{cursor:pointer;border:1px solid var(--border);background:var(--muted);color:var(--text);padding:8px 10px;border-radius:10px}
+    .btn.primary{background:#0f1d2c;border-color:#2b3b52}
+    .btn.acc{background:rgba(45,212,191,.12);border-color:#134e4a}
+    .btn.danger{background:rgba(239,68,68,.1);border-color:#7f1d1d}
+    .btn.ok{background:rgba(34,197,94,.12);border-color:#14532d}
+    .content{padding:12px;overflow:auto;min-height:0}
+    .search{display:flex;gap:8px;margin-bottom:10px}
+    .search input{flex:1;padding:9px 10px;border-radius:10px;border:1px solid var(--border);background:#0c1117;color:var(--text)}
+    .list{display:flex;flex-direction:column;gap:6px;min-height:0;overflow:auto}
+    .row{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--border);border-radius:10px;background:#0d141c}
+    .row:hover{background:#0f1722}
+    .row .meta{display:flex;flex-direction:column}
+    .row .title{font-weight:600}
+    .row .sub{color:var(--sub);font-size:12px}
+    .empty{padding:18px;text-align:center;color:var(--sub)}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    label{font-size:12px;color:var(--sub)}
+    input, select, textarea{width:100%;padding:9px 10px;border-radius:10px;border:1px solid var(--border);background:#0c1117;color:var(--text)}
+    .section{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+    .divider{height:1px;background:var(--border);margin:10px 0}
+    .badges{display:flex;gap:8px;flex-wrap:wrap}
+    .badge{padding:6px 8px;border-radius:8px;border:1px solid var(--border);background:#0d141c;color:var(--sub);font-size:12px}
+    .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
+    .kpi{padding:10px;border:1px solid var(--border);border-radius:10px;background:#0d141c}
+    .kpi .val{font-size:18px;font-weight:700}
+    .kpi.ok .val{color:var(--ok)} .kpi.warn .val{color:var(--warn)} .kpi.danger .val{color:var(--danger)}
+    .table{width:100%;border-collapse:separate;border-spacing:0 6px}
+    .table th{font-size:12px;color:var(--sub);text-align:right;padding:0 8px}
+    .table td{background:#0d141c;border:1px solid var(--border);border-left:0;border-right:0;padding:8px}
+    .table tr td:first-child{border-radius:8px 0 0 8px;border-right:1px solid var(--border)}
+    .table tr td:last-child{border-radius:0 8px 8px 0;border-left:1px solid var(--border)}
+    .totals{display:flex;gap:10px;justify-content:flex-start;margin-top:8px}
+    .totals .pill{padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:#0d141c}
+    .pill.green{color:var(--ok)} .pill.red{color:var(--danger)}
+    .sticky-actions{position:sticky;bottom:0;display:flex;gap:8px;background:linear-gradient(180deg,transparent,rgba(11,15,19,.9));padding-top:8px}
+    .toast{position:fixed;inset-inline-start:16px;bottom:16px;background:#0d141c;border:1px solid var(--border);padding:10px 12px;border-radius:10px;display:none;z-index:9999}
+    .toast.show{display:block}
+    .icon{width:16px;height:16px;display:inline-block;vertical-align:-3px;fill:currentColor}
+    .muted{color:var(--sub)}
+    .xbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  </style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <img src="/app/assets/logo.png" alt="X-Clinicot"/>
+    <h1>X-Clinicot · ניהול כרטסות</h1>
+    <span class="sep"></span>
+    <span class="pill" id="status-pill">API: …</span>
+  </header>
+
+  <main>
+    <!-- RIGHT PANE: persistent lists + search + add buttons -->
+    <section class="pane" id="pane-right">
+      <div class="head">
+        <h2>רשימות</h2>
+        <div class="tabs" id="list-tabs">
+          <button class="tab active" data-tab="patients">מטופלים</button>
+          <button class="tab" data-tab="doctors">רופאים</button>
+        </div>
+        <div class="toolbar">
+          <button class="btn acc" id="btn-add-patient">+ הוסף מטופל</button>
+          <button class="btn acc" id="btn-add-doctor">+ הוסף רופא</button>
+        </div>
+      </div>
+      <div class="content">
+        <div class="search">
+          <input id="search-input" placeholder="חיפוש לפי ת״ז / שם / טלפון…" />
+          <button class="btn" id="btn-clear-search">נקה</button>
+        </div>
+        <div class="list" id="list-container">
+          <div class="empty">אין נתונים להצגה.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LEFT PANE: dynamic panel (instructions / forms / profile) -->
+    <section class="pane" id="pane-left">
+      <div class="head">
+        <h2 id="left-title">הוראות</h2>
+        <div class="toolbar" id="left-actions" style="display:none"></div>
+      </div>
+      <div class="content" id="left-content">
+        <div class="section">
+          <div class="xbar">
+            <h3 style="margin:0">ברוך הבא לניהול כרטסות</h3>
+          </div>
+          <p class="muted">
+            חלון ימין נשאר קבוע לרשימות. חלון שמאל מתחלף:
+          </p>
+          <ul class="muted">
+            <li>לחץ <b>הוסף מטופל</b> או <b>הוסף רופא</b> כדי לפתוח טופס יצירה.</li>
+            <li>לחיצה על שם מטופל/רופא מציגה פרופיל מפורט.</li>
+            <li>אפשר לחפש לפי ת״ז, שם, טלפון.</li>
+          </ul>
+          <div class="badges">
+            <span class="badge">שקלול אוטומטי: שווי עבודה / שולם / חוב</span>
+            <span class="badge">הוספת תשלום מהפרופיל</span>
+            <span class="badge">קביעת תור מהפרופיל</span>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="kpis">
+          <div class="kpi warn">
+            <div class="label muted">שווי עבודה (סה״כ)</div>
+            <div class="val" id="kpi-worth">₪0</div>
+          </div>
+          <div class="kpi ok">
+            <div class="label muted">שולם</div>
+            <div class="val" id="kpi-paid">₪0</div>
+          </div>
+          <div class="kpi danger">
+            <div class="label muted">לא שולם</div>
+            <div class="val" id="kpi-owed">₪0</div>
+          </div>
+        </div>
+        <p class="muted">ה-KPI מתעדכנים לפי הנתונים שמתקבלים מה-API.</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (sel, p=document)=>p.querySelector(sel);
+const $$ = (sel, p=document)=>Array.from(p.querySelectorAll(sel));
+const api = {
+  async get(path){ const r = await fetch(path); if(!r.ok) throw new Error(await r.text()); return r.json(); },
+  async post(path, data){ const r = await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}); if(!r.ok) throw new Error(await r.text()); return r.json(); },
+  async del(path){ const r = await fetch(path,{method:'DELETE'}); if(!r.ok) throw new Error(await r.text()); return r.json(); },
+  async patch(path, data){ const r = await fetch(path,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}); if(!r.ok) throw new Error(await r.text()); return r.json(); }
+};
+
+const state = {
+  tab:'patients',
+  patients:[],
+  doctors:[],
+  appointments:[],
+  payments:[],
+  selectedPatient:null,
+  selectedDoctor:null
+};
+
+function shekels(n){ try{ return '₪' + Number(n||0).toLocaleString('he-IL'); }catch{ return '₪'+(n||0); } }
+function toast(msg, ms=2200){ const t=$("#toast"); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), ms); }
+
+async function ping(){
+  try{
+    const h = await api.get('/healthz');
+    $("#status-pill").textContent = 'API: ' + (h.status||'ok');
+  }catch{ $("#status-pill").textContent='API: offline'; }
+}
+async function loadAll(){
+  const [patients, doctors, appointments, payments] = await Promise.allSettled([
+    api.get('/api/patients'),
+    api.get('/api/doctors'),
+    api.get('/api/appointments'),
+    api.get('/api/payments')
+  ]);
+  state.patients = patients.value || [];
+  state.doctors  = doctors.value || [];
+  state.appointments = appointments.value || [];
+  state.payments = payments.value || [];
+  renderList();
+  updateKpis();
+}
+
+function updateKpis(){
+  const worth = state.appointments.reduce((s,a)=>s+(a.price||0),0);
+  const paid  = state.payments.reduce((s,p)=>s+(p.amount||0),0);
+  const owed  = Math.max(0, worth - paid);
+  $("#kpi-worth").textContent = shekels(worth);
+  $("#kpi-paid").textContent  = shekels(paid);
+  $("#kpi-owed").textContent  = shekels(owed);
+}
+
+// ---------- RIGHT LIST ----------
+function renderList(){
+  const wrap = $("#list-container");
+  wrap.innerHTML = '';
+  const q = ($("#search-input").value||'').trim().toLowerCase();
+  if(state.tab==='patients'){
+    const rows = state.patients
+      .filter(p=>{
+        const full = (p.civil_id||'')+' '+(p.full_name||p.first_name+' '+(p.last_name||''))+' '+(p.phone||'');
+        return full.toLowerCase().includes(q);
+      })
+      .map(p=>{
+        const r = document.createElement('div'); r.className='row'; r.tabIndex=0;
+        r.innerHTML = `
+          <div class="meta">
+            <div class="title">${escapeHtml(p.civil_id||'—')} · ${escapeHtml(p.full_name || ((p.first_name||'')+' '+(p.last_name||''))).trim()}</div>
+            <div class="sub">${escapeHtml(p.phone||'')}</div>
+          </div>`;
+        r.addEventListener('click', ()=>showPatientProfile(p.id));
+        return r;
+      });
+    if(!rows.length){ wrap.innerHTML = '<div class="empty">אין מטופלים.</div>'; return; }
+    rows.forEach(x=>wrap.appendChild(x));
+  } else {
+    const rows = state.doctors
+      .filter(d=>{
+        const full = (d.name||'')+' '+(d.phone||'')+' '+(d.email||'');
+        return full.toLowerCase().includes(q);
+      })
+      .map(d=>{
+        const r = document.createElement('div'); r.className='row'; r.tabIndex=0;
+        r.innerHTML = `
+          <div class="meta">
+            <div class="title">${escapeHtml(d.name||'—')}</div>
+            <div class="sub">${escapeHtml(d.specialty||'')} · ${escapeHtml(d.phone||'')}</div>
+          </div>`;
+        r.addEventListener('click', ()=>showDoctorProfile(d.id));
+        return r;
+      });
+    if(!rows.length){ wrap.innerHTML = '<div class="empty">אין רופאים.</div>'; return; }
+    rows.forEach(x=>wrap.appendChild(x));
+  }
+}
+
+// ---------- LEFT PANE VIEWS ----------
+function setLeft(title, html, actions=[]){
+  $("#left-title").textContent = title;
+  $("#left-content").innerHTML = html;
+  const bar = $("#left-actions");
+  bar.innerHTML = '';
+  if(actions.length){ bar.style.display='flex'; actions.forEach(a=>bar.appendChild(a)); }
+  else bar.style.display='none';
+}
+
+function viewInstructions(){ // default
+  setLeft('הוראות', $("#pane-left .content").innerHTML = document.createElement('div').innerHTML = `
+    <div class="section">
+      <h3 style="margin:0">התחלה מהירה</h3>
+      <p class="muted">השתמש בכפתורי הוספה מימין, או בחר מהתוצאות כדי לפתוח פרופיל.</p>
+    </div>
+  `);
+}
+
+function formPatient(initial={}){
+  const html = `
+    <div class="section grid2">
+      <div><label>ת״ז</label><input id="p-civil" value="${escapeAttr(initial.civil_id)||''}" /></div>
+      <div><label>טלפון</label><input id="p-phone" value="${escapeAttr(initial.phone)||''}" /></div>
+      <div><label>שם פרטי</label><input id="p-first" value="${escapeAttr(initial.first_name)||''}" /></div>
+      <div><label>שם משפחה</label><input id="p-last" value="${escapeAttr(initial.last_name)||''}" /></div>
+      <div><label>אימייל</label><input id="p-email" value="${escapeAttr(initial.email)||''}" /></div>
+      <div style="grid-column:1/-1"><label>הערות</label><textarea id="p-notes">${escapeHtml(initial.notes||'')}</textarea></div>
+    </div>
+    <div class="sticky-actions">
+      <button class="btn" id="btn-p-clear">נקה</button>
+      <button class="btn ok" id="btn-p-save">שמור</button>
+      <button class="btn danger" id="btn-p-close">סגור</button>
+    </div>`;
+  setLeft(initial.id?'עריכת מטופל':'הוספת מטופל', html);
+  $("#btn-p-clear").onclick = ()=>formPatient({});
+  $("#btn-p-close").onclick = ()=>viewInstructions();
+  $("#btn-p-save").onclick = async ()=>{
+    const payload = {
+      civil_id:$("#p-civil").value.trim(),
+      phone:$("#p-phone").value.trim(),
+      first_name:$("#p-first").value.trim(),
+      last_name:$("#p-last").value.trim(),
+      email:$("#p-email").value.trim(),
+      notes:$("#p-notes").value.trim(),
+      full_name: undefined // some APIs expect full_name; we’ll derive
+    };
+    payload.full_name = (payload.first_name+' '+payload.last_name).trim() || undefined;
+    if(!payload.civil_id){ toast('ת״ז חובה'); return; }
+    try{
+      if(initial.id){
+        await api.patch(`/api/patients/${initial.id}`, payload);
+        toast('נשמר');
+      }else{
+        const created = await api.post('/api/patients', payload);
+        toast('נוצר מטופל');
+        state.patients.push(created);
+      }
+      await loadAll();
+      viewInstructions();
+    }catch(e){ toast('שגיאה בשמירה'); console.error(e); }
+  };
+}
+
+function formDoctor(initial={}){
+  const html = `
+    <div class="section grid2">
+      <div><label>שם</label><input id="d-name" value="${escapeAttr(initial.name)||''}" /></div>
+      <div><label>טלפון</label><input id="d-phone" value="${escapeAttr(initial.phone)||''}" /></div>
+      <div><label>אימייל</label><input id="d-email" value="${escapeAttr(initial.email)||''}" /></div>
+      <div><label>התמחות</label><input id="d-spec" value="${escapeAttr(initial.specialty)||''}" /></div>
+    </div>
+    <div class="sticky-actions">
+      <button class="btn" id="btn-d-clear">נקה</button>
+      <button class="btn ok" id="btn-d-save">שמור</button>
+      <button class="btn danger" id="btn-d-close">סגור</button>
+    </div>`;
+  setLeft(initial.id?'עריכת רופא':'הוספת רופא', html);
+  $("#btn-d-clear").onclick = ()=>formDoctor({});
+  $("#btn-d-close").onclick = ()=>viewInstructions();
+  $("#btn-d-save").onclick = async ()=>{
+    const payload = {
+      name: $("#d-name").value.trim(),
+      phone:$("#d-phone").value.trim(),
+      email:$("#d-email").value.trim(),
+      specialty:$("#d-spec").value.trim()
+    };
+    if(!payload.name){ toast('שם רופא חובה'); return; }
+    try{
+      if(initial.id){
+        await api.patch(`/api/doctors/${initial.id}`, payload);
+        toast('נשמר');
+      }else{
+        const created = await api.post('/api/doctors', payload);
+        state.doctors.push(created);
+        toast('נוצר רופא');
+      }
+      await loadAll();
+      viewInstructions();
+    }catch(e){ toast('שגיאה בשמירה'); console.error(e); }
+  };
+}
+
+function showPatientProfile(id){
+  const p = state.patients.find(x=>String(x.id)===String(id));
+  if(!p){ toast('מטופל לא נמצא'); return; }
+  state.selectedPatient = p;
+
+  // compute totals from in-memory lists
+  const appts = state.appointments.filter(a=>String(a.patient_id)===String(p.id));
+  const pays  = state.payments.filter(x=>String(x.patient_id)===String(p.id));
+  const worth = appts.reduce((s,a)=>s+(a.price||0),0);
+  const paid  = pays.reduce((s,x)=>s+(x.amount||0),0);
+  const owe   = Math.max(0, worth-paid);
+
+  const actions = [];
+  const btnEdit = document.createElement('button'); btnEdit.className='btn'; btnEdit.textContent='ערוך';
+  const btnDel  = document.createElement('button'); btnDel.className='btn danger'; btnDel.textContent='מחק';
+  const btnPay  = document.createElement('button'); btnPay.className='btn acc'; btnPay.textContent='הוסף תשלום';
+  const btnAppt = document.createElement('button'); btnAppt.className='btn primary'; btnAppt.textContent='תור חדש';
+  actions.push(btnEdit, btnDel, btnPay, btnAppt);
+
+  const html = `
+    <div class="section grid2">
+      <div><label>ת״ז</label><input value="${escapeAttr(p.civil_id||'')}" disabled/></div>
+      <div><label>טלפון</label><input value="${escapeAttr(p.phone||'')}" disabled/></div>
+      <div><label>שם מלא</label><input value="${escapeAttr(p.full_name || ((p.first_name||'')+' '+(p.last_name||''))).trim()}" disabled/></div>
+      <div><label>אימייל</label><input value="${escapeAttr(p.email||'')}" disabled/></div>
+      <div style="grid-column:1/-1"><label>הערות</label><textarea disabled>${escapeHtml(p.notes||'')}</textarea></div>
+    </div>
+    <div class="kpis">
+      <div class="kpi warn"><div class="label muted">שווי עבודה</div><div class="val">${shekels(worth)}</div></div>
+      <div class="kpi ok"><div class="label muted">שולם</div><div class="val">${shekels(paid)}</div></div>
+      <div class="kpi danger"><div class="label muted">חוב</div><div class="val">${shekels(owe)}</div></div>
+    </div>
+    <div class="divider"></div>
+    <h3 style="margin:8px 0">היסטוריית טיפולים</h3>
+    ${renderApptTable(appts)}
+    <div class="divider"></div>
+    <h3 style="margin:8px 0">תשלומים</h3>
+    ${renderPayTable(pays)}
+    <div class="totals">
+      <span class="pill">סה״כ טיפולים: ${shekels(worth)}</span>
+      <span class="pill green">שולם: ${shekels(paid)}</span>
+      <span class="pill red">חוב: ${shekels(owe)}</span>
+    </div>
+  `;
+  setLeft('פרופיל מטופל', html, actions);
+
+  btnEdit.onclick = ()=>formPatient({
+    id:p.id, civil_id:p.civil_id, phone:p.phone, first_name:p.first_name, last_name:p.last_name,
+    email:p.email, notes:p.notes
+  });
+  btnDel.onclick = async ()=>{
+    if(!confirm('למחוק מטופל? פעולה זו עלולה להיכשל אם השרת לא תומך במחיקה.')) return;
+    try{
+      await api.del(`/api/patients/${p.id}`);
+      toast('נמחק');
+      await loadAll(); viewInstructions();
+    }catch(e){ toast('השרת לא תומך במחיקה/נכשל'); console.error(e); }
+  };
+  btnPay.onclick = ()=>openPaymentModal(p.id);
+  btnAppt.onclick = ()=>openApptModal(p.id);
+}
+
+function showDoctorProfile(id){
+  const d = state.doctors.find(x=>String(x.id)===String(id));
+  if(!d){ toast('רופא לא נמצא'); return; }
+  state.selectedDoctor = d;
+  const appts = state.appointments.filter(a=>String(a.doctor_id)===String(d.id));
+  const revenue = appts.reduce((s,a)=>s+(a.price||0),0);
+
+  const actions = [];
+  const btnEdit = document.createElement('button'); btnEdit.className='btn'; btnEdit.textContent='ערוך';
+  actions.push(btnEdit);
+
+  const html = `
+    <div class="section grid2">
+      <div><label>שם</label><input value="${escapeAttr(d.name||'')}" disabled/></div>
+      <div><label>טלפון</label><input value="${escapeAttr(d.phone||'')}" disabled/></div>
+      <div><label>אימייל</label><input value="${escapeAttr(d.email||'')}" disabled/></div>
+      <div><label>התמחות</label><input value="${escapeAttr(d.specialty||'')}" disabled/></div>
+    </div>
+    <div class="kpis">
+      <div class="kpi ok"><div class="label muted">הכנסות משוערות</div><div class="val">${shekels(revenue)}</div></div>
+      <div class="kpi"><div class="label muted">מס׳ טיפולים</div><div class="val">${appts.length}</div></div>
+      <div class="kpi"><div class="label muted">פעיל</div><div class="val">כן</div></div>
+    </div>
+    <div class="divider"></div>
+    <h3 style="margin:8px 0">תורים של הרופא</h3>
+    ${renderApptTable(appts, true)}
+  `;
+  setLeft('פרופיל רופא', html, actions);
+  btnEdit.onclick = ()=>formDoctor({id:d.id, name:d.name, phone:d.phone, email:d.email, specialty:d.specialty});
+}
+
+// ---------- Tables ----------
+function renderApptTable(list, showPatient=false){
+  if(!list.length) return '<div class="empty">אין תורים.</div>';
+  const th = `<tr>
+    ${showPatient?'<th>מטופל</th>':''}
+    <th>תאריך/שעה</th><th>רופא</th><th>טיפול</th><th>מחיר</th><th>סטטוס</th></tr>`;
+  const rows = list.map(a=>{
+    const d = state.doctors.find(x=>x.id===a.doctor_id);
+    const p = state.patients.find(x=>x.id===a.patient_id);
+    const when = (a.start_at||'').replace('T',' ');
+    return `<tr>
+      ${showPatient?`<td>${escapeHtml(p?.full_name || ((p?.first_name||'')+' '+(p?.last_name||''))).trim()}</td>`:''}
+      <td>${escapeHtml(when)}</td>
+      <td>${escapeHtml(d?.name||'')}</td>
+      <td>${escapeHtml(a.service||a.kind||'')}</td>
+      <td>${shekels(a.price||0)}</td>
+      <td>${escapeHtml(a.status||'')}</td>
+    </tr>`;
+  }).join('');
+  return `<table class="table"><thead>${th}</thead><tbody>${rows}</tbody></table>`;
+}
+
+function renderPayTable(list){
+  if(!list.length) return '<div class="empty">אין תשלומים.</div>';
+  const th = '<tr><th>זמן</th><th>אמצעי</th><th>סכום</th><th>אסמכתא</th></tr>';
+  const rows = list.map(p=>{
+    const ts = (p.created_at||'').replace('T',' ');
+    const ref = p.receipt_no || p.cheque_no || '';
+    return `<tr>
+      <td>${escapeHtml(ts)}</td>
+      <td>${escapeHtml(p.method||'')}</td>
+      <td>${shekels(p.amount||0)}</td>
+      <td>${escapeHtml(ref)}</td>
+    </tr>`;
+  }).join('');
+  return `<table class="table"><thead>${th}</thead><tbody>${rows}</tbody></table>`;
+}
+
+// ---------- Modals (simple inline) ----------
+function openPaymentModal(patientId){
+  const host = $("#left-content");
+  const box = document.createElement('div');
+  box.className='section';
+  box.style.border='1px solid var(--border)'; box.style.borderRadius='10px'; box.style.padding='10px'; box.style.background='#0b1118';
+  box.innerHTML = `
+    <div class="xbar"><b>תשלום חדש</b><button class="btn danger" id="pay-close">סגור</button></div>
+    <div class="grid2">
+      <div>
+        <label>אמצעי</label>
+        <select id="pay-method">
+          <option value="cash">מזומן</option>
+          <option value="card">כרטיס</option>
+          <option value="cheque">צ׳ק</option>
+        </select>
+      </div>
+      <div><label>סכום</label><input id="pay-amount" type="number" min="0" step="0.5" /></div>
+      <div id="card-ref-wrap" style="display:none"><label>מס׳ קבלה/חשבונית</label><input id="pay-receipt"/></div>
+      <div id="cheque-no-wrap" style="display:none"><label>מס׳ צ׳ק</label><input id="cheque-no"/></div>
+      <div id="bank-no-wrap" style="display:none"><label>מס׳ בנק</label><input id="bank-no"/></div>
+      <div id="branch-no-wrap" style="display:none"><label>מס׳ סניף</label><input id="branch-no"/></div>
+      <div id="acct-no-wrap" style="display:none"><label>מס׳ חשבון</label><input id="acct-no"/></div>
+      <div id="due-wrap" style="display:none"><label>תאריך פרעון</label><input id="due-date" type="date"/></div>
+    </div>
+    <div class="sticky-actions">
+      <button class="btn ok" id="pay-save">שמור תשלום</button>
+    </div>
+  `;
+  host.prepend(box);
+
+  const sel = $("#pay-method");
+  sel.onchange = ()=>{
+    const m = sel.value;
+    $("#card-ref-wrap").style.display = (m==='card')?'block':'none';
+    const cheque = (m==='cheque');
+    ["cheque-no-wrap","bank-no-wrap","branch-no-wrap","acct-no-wrap","due-wrap"].forEach(id=>$("#"+id).style.display = cheque?'block':'none');
+  };
+  $("#pay-close").onclick = ()=>box.remove();
+  $("#pay-save").onclick = async ()=>{
+    const method = $("#pay-method").value;
+    const amount = Number($("#pay-amount").value||0);
+    if(!(amount>0)){ toast('סכום לא חוקי'); return; }
+    const payload = { patient_id:patientId, method, amount };
+    if(method==='card'){
+      const receipt = $("#pay-receipt").value.trim();
+      if(!receipt){ toast('חובה להזין מספר קבלה/חשבונית'); return; }
+      payload.receipt_no = receipt;
+    }
+    if(method==='cheque'){
+      const cheque_no = $("#cheque-no").value.trim();
+      const bank_no   = $("#bank-no").value.trim();
+      const branch_no = $("#branch-no").value.trim();
+      const account_no= $("#acct-no").value.trim();
+      const due_date  = $("#due-date").value;
+      if(!cheque_no||!bank_no||!branch_no||!account_no||!due_date){ toast('יש למלא כל פרטי הצ׳ק'); return; }
+      Object.assign(payload,{cheque_no, bank_no, branch_no, account_no, due_date});
+    }
+    try{
+      const res = await api.post('/api/payments', payload);
+      state.payments.push(res);
+      toast('תשלום נשמר');
+      showPatientProfile(patientId);
+    }catch(e){ toast('שמירת תשלום נכשלה'); console.error(e); }
+  };
+}
+
+function openApptModal(patientId){
+  const host = $("#left-content");
+  const box = document.createElement('div');
+  box.className='section';
+  box.style.border='1px solid var(--border)'; box.style.borderRadius='10px'; box.style.padding='10px'; box.style.background='#0b1118';
+  const doctorOpts = state.doctors.map(d=>`<option value="${d.id}">${escapeHtml(d.name)}</option>`).join('');
+  box.innerHTML = `
+    <div class="xbar"><b>תור חדש</b><button class="btn danger" id="appt-close">סגור</button></div>
+    <div class="grid2">
+      <div><label>רופא</label><select id="appt-doctor">${doctorOpts}</select></div>
+      <div><label>טיפול</label><input id="appt-service"/></div>
+      <div><label>מחיר</label><input id="appt-price" type="number" min="0" step="0.5"/></div>
+      <div><label>תאריך/שעה התחלה</label><input id="appt-start" type="datetime-local"/></div>
+      <div><label>תאריך/שעה סיום</label><input id="appt-end" type="datetime-local"/></div>
+    </div>
+    <div class="sticky-actions">
+      <button class="btn ok" id="appt-save">שמור תור</button>
+    </div>
+  `;
+  host.prepend(box);
+  $("#appt-close").onclick = ()=>box.remove();
+  $("#appt-save").onclick = async ()=>{
+    const payload = {
+      patient_id: patientId,
+      doctor_id: Number($("#appt-doctor").value),
+      service: $("#appt-service").value.trim(),
+      price: Number($("#appt-price").value||0),
+      start_at: $("#appt-start").value,
+      end_at: $("#appt-end").value
+    };
+    if(!payload.doctor_id || !payload.service || !(payload.price>0) || !payload.start_at){ toast('נא למלא את כל השדות'); return; }
+    try{
+      const res = await api.post('/api/appointments', payload);
+      state.appointments.push(res);
+      toast('תור נשמר');
+      showPatientProfile(patientId);
+    }catch(e){ toast('שמירת תור נכשלה'); console.error(e); }
+  };
+}
+
+// ---------- Events ----------
+$("#btn-add-patient").onclick = ()=>formPatient({});
+$("#btn-add-doctor").onclick = ()=>formDoctor({});
+$("#btn-clear-search").onclick = ()=>{ $("#search-input").value=''; renderList(); };
+$("#search-input").oninput = ()=>renderList();
+$("#list-tabs").addEventListener('click',(e)=>{
+  const t=e.target.closest('.tab'); if(!t) return;
+  $$('.tab', $("#list-tabs")).forEach(x=>x.classList.remove('active')); t.classList.add('active');
+  state.tab = t.dataset.tab; renderList();
+});
+
+// helpers
+function escapeHtml(s){ return String(s??'').replace(/[&<>"']/g,m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+function escapeAttr(s){ return escapeHtml(s).replace(/"/g,'&quot;'); }
+
+// init
+(async function init(){
+  await ping();
+  await loadAll();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8"/>
+  <title>X-Clinicot — ראשי</title>
+  <link rel="icon" href="/app/assets/logo.png">
+  <link rel="stylesheet" href="/app/app.css">
+  <style>
+    .heatmap{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+    .cell{position:relative;aspect-ratio:1;border-radius:8px;border:1px solid #e6e9f0;background:#f1f5f9;cursor:pointer}
+    .cell .d{position:absolute;bottom:6px;left:6px;font-size:11px;color:#475569}
+  </style>
+</head>
+<body>
+<header>
+  <img src="/app/assets/logo.png" alt="X-Clinicot" onerror="this.style.display='none'"><b>X-Clinicot</b> · ראשי
+  <span style="margin-inline-start:auto"><a href="/docs" target="_blank">API Docs</a></span>
+</header>
+<main>
+  <div class="row row-3">
+    <div class="kpi"><div class="big" id="worth">₪0</div><div class="muted">שווי עבודה</div></div>
+    <div class="kpi"><div class="big" id="paid">₪0</div><div class="muted">שולם</div></div>
+    <div class="kpi"><div class="big" id="owed">₪0</div><div class="muted">לא שולם</div></div>
+  </div>
+
+  <div class="row row-2" style="margin-top:12px">
+    <section class="card">
+      <div class="flex" style="justify-content:space-between">
+        <h3>מפת חום — תורים בחודש</h3>
+        <div class="flex">
+          <input id="m" type="month" class="input" style="width:auto">
+          <button id="btnM" class="btn">טען</button>
+        </div>
+      </div>
+      <div class="heatmap" id="hm"></div>
+    </section>
+
+    <section class="card">
+      <h3>תורים היום</h3>
+      <div id="todayCount" class="muted" style="margin-bottom:6px">—</div>
+      <table class="table" id="todayTbl"><thead>
+        <tr><th>מטופל</th><th>רופא</th><th>שעה</th></tr>
+      </thead><tbody></tbody></table>
+    </section>
+  </div>
+</main>
+<script>
+const fmt = (d)=>d.toISOString().slice(0,10);
+const byId = (x)=>document.getElementById(x);
+
+async function j(url){ const r=await fetch(url); if(!r.ok) throw new Error(url); return r.json(); }
+
+function monthRange(ym){
+  const [y,m]=ym.split('-').map(Number);
+  const first = new Date(y, m-1, 1); const last = new Date(y, m, 0);
+  return {first,last};
+}
+function paintHM(ym, data){
+  const map = new Map(data.map(x=>[x.date, x.count]));
+  const {first,last}=monthRange(ym); const hm=byId('hm'); hm.innerHTML='';
+  const lead = first.getDay();
+  for(let i=0;i<lead;i++){ const b=document.createElement('div'); b.className='cell'; b.style.visibility='hidden'; hm.appendChild(b); }
+  const max = Math.max(1, ...data.map(x=>x.count));
+  for(let d=1; d<=last.getDate(); d++){
+    const dt = new Date(first.getFullYear(), first.getMonth(), d);
+    const key = fmt(dt);
+    const c = map.get(key)||0; const r=c/max;
+    const bg = (c===0)?'#f8fafc':(r<.33?'#cfe3ff':(r<.66?'#7aa6ff':'#2d6bff'));
+    const cell = document.createElement('div'); cell.className='cell'; cell.style.background=bg; cell.title=`${key} · ${c}`;
+    const num = document.createElement('div'); num.className='d'; num.textContent=d; cell.appendChild(num);
+    cell.onclick=()=>location.href=`/app/appointments.html?date=${key}`;
+    hm.appendChild(cell);
+  }
+}
+async function loadDashboard(){
+  const now=new Date(); const ym=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+  byId('m').value=ym;
+  const {first,last}=monthRange(ym);
+  const k = await j(`/api/analytics/kpis?start=${fmt(first)}&end=${fmt(last)}`);
+  byId('worth').textContent=`₪${k.worth.toLocaleString('he-IL')}`;
+  byId('paid').textContent =`₪${k.paid.toLocaleString('he-IL')}`;
+  byId('owed').textContent =`₪${k.owed.toLocaleString('he-IL')}`;
+  const hm = await j(`/api/analytics/appointments/heatmap?start=${fmt(first)}&end=${fmt(last)}`);
+  paintHM(ym, hm);
+
+  const appts = await j('/api/appointments');
+  const today = fmt(now);
+  const todays = appts.filter(a=>a.start_at.slice(0,10)===today).sort((a,b)=>a.start_at.localeCompare(b.start_at));
+  byId('todayCount').textContent = `${todays.length} תורים`;
+  const tb = byId('todayTbl').querySelector('tbody'); tb.innerHTML='';
+  for(const a of todays){
+    const tr=document.createElement('tr');
+    tr.innerHTML = `<td>${a.patient_id}</td><td>${a.doctor_id}</td><td>${new Date(a.start_at).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})}</td>`;
+    tb.appendChild(tr);
+  }
+}
+byId('btnM').onclick=async ()=>{
+  const ym = byId('m').value; const {first,last}=monthRange(ym);
+  const hm = await j(`/api/analytics/appointments/heatmap?start=${fmt(first)}&end=${fmt(last)}`);
+  paintHM(ym, hm);
+};
+loadDashboard();
+</script>
+</body>
+</html>

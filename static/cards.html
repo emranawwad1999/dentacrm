@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8"/>
+  <title>X-Clinicot — ניהול כרטסות</title>
+  <link rel="icon" href="/app/assets/logo.png">
+  <link rel="stylesheet" href="/app/app.css">
+</head>
+<body>
+<header>
+  <img src="/app/assets/logo.png" alt="X-Clinicot" onerror="this.style.display='none'"><b>X-Clinicot</b> · ניהול כרטסות
+  <span style="margin-inline-start:auto" class="muted"><a href="/app/dashboard.html">ראשי</a></span>
+</header>
+<main class="row" style="grid-template-columns: 2fr 1fr; gap:12px">
+  <!-- Window 02 (left, dynamic) -->
+  <section class="card" id="panel">
+    <h3>הוראות</h3>
+    <p class="muted">בחרו רשומה מימין כדי לצפות בפרופיל. או לחצו על אחד הכפתורים כדי להוסיף.</p>
+    <div class="flex">
+      <button class="btn primary" id="btnAddP">הוספת מטופל</button>
+      <button class="btn" id="btnAddD">הוספת רופא</button>
+    </div>
+    <hr class="sep">
+    <div class="muted">טיפים: חיפוש עובד לפי ת"ז / שם / טלפון. סגירה באמצעות X מחזירה למסך הוראות.</div>
+  </section>
+
+  <!-- Window 01 (right, persistent list with tabs) -->
+  <aside>
+    <div class="flex" style="justify-content:space-between">
+      <div class="flex">
+        <button class="btn" id="tabPatients">מטופלים</button>
+        <button class="btn" id="tabDoctors">רופאים</button>
+      </div>
+      <input id="search" class="input" placeholder="חיפוש לפי ת״ז / שם / טלפון" style="width:50%">
+    </div>
+    <div id="list"></div>
+  </aside>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const el=(s)=>document.querySelector(s);
+const html=(x)=>{const d=document.createElement('div'); d.innerHTML=x; return d.firstElementChild;}
+async function j(url,opts){ const r=await fetch(url,opts); if(!r.ok){const t=await r.text(); throw new Error(t||r.statusText)} return r.json(); }
+function toast(msg){ const t=el('#toast'); t.textContent=msg; t.style.display='block'; setTimeout(()=>t.style.display='none',1800); }
+
+let mode='patients'; // patients|doctors
+let cacheP=[], cacheD=[];
+
+async function loadList(){
+  const q = el('#search').value || '';
+  if(mode==='patients'){ cacheP = await j(`/api/patients?q=${encodeURIComponent(q)}`); renderList(cacheP, 'patient'); }
+  else{ cacheD = await j(`/api/doctors?q=${encodeURIComponent(q)}`); renderList(cacheD, 'doctor'); }
+}
+function renderList(rows, kind){
+  const box=el('#list'); box.innerHTML='';
+  rows.forEach(r=>{
+    const id = kind==='patient'? r.civil_id : '';
+    const name = kind==='patient'? `${r.first_name} ${r.last_name}` : r.name;
+    const row = html(`<div class="list-item"><b>${name}</b> <span class="muted">${id}</span></div>`);
+    row.onclick=()=> (kind==='patient'? openPatient(r.id) : openDoctor(r.id));
+    box.appendChild(row);
+  });
+}
+
+function closePanel(){ el('#panel').innerHTML = `
+  <h3>הוראות</h3>
+  <p class="muted">בחרו רשומה מימין כדי לצפות בפרופיל. או לחצו על אחד הכפתורים כדי להוסיף.</p>
+  <div class="flex">
+    <button class="btn primary" id="btnAddP">הוספת מטופל</button>
+    <button class="btn" id="btnAddD">הוספת רופא</button>
+  </div>
+  <hr class="sep"><div class="muted">טיפים: חיפוש עובד לפי ת"ז / שם / טלפון.</div>`;
+  el('#btnAddP').onclick=showAddPatient; el('#btnAddD').onclick=showAddDoctor;
+}
+
+function showAddPatient(){
+  el('#panel').innerHTML = `
+    <div class="flex" style="justify-content:space-between"><h3>מטופל חדש</h3><button class="btn" id="x">✕</button></div>
+    <div class="row"><input class="input" id="civ" placeholder="תעודת זהות"><div class="flex"><input class="input" id="fn" placeholder="שם פרטי"><input class="input" id="ln" placeholder="שם משפחה"></div><div class="flex"><input class="input" id="ph" placeholder="טלפון"><input class="input" id="em" placeholder="אימייל"></div><textarea class="input" id="nt" placeholder="הערות"></textarea></div>
+    <hr class="sep"><div class="flex"><button class="btn primary" id="save">שמור</button><button class="btn" id="clear">נקה</button></div>`;
+  el('#x').onclick=closePanel;
+  el('#clear').onclick=showAddPatient;
+  el('#save').onclick=async ()=>{
+    try{
+      const body={civil_id:el('#civ').value.trim(), first_name:el('#fn').value.trim(), last_name:el('#ln').value.trim(), phone:el('#ph').value.trim(), email:el('#em').value.trim(), notes:el('#nt').value.trim()};
+      await j('/api/patients',{method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+      toast('נשמר'); closePanel(); loadList();
+    }catch(e){ toast('שגיאה: '+e.message)}
+  };
+}
+function showAddDoctor(){
+  el('#panel').innerHTML = `
+    <div class="flex" style="justify-content:space-between"><h3>רופא חדש</h3><button class="btn" id="x">✕</button></div>
+    <div class="row"><input class="input" id="nm" placeholder="שם מלא"><div class="flex"><input class="input" id="ph" placeholder="טלפון"><input class="input" id="em" placeholder="אימייל"></div><input class="input" id="sp" placeholder="התמחות"></div>
+    <hr class="sep"><div class="flex"><button class="btn primary" id="save">שמור</button><button class="btn" id="clear">נקה</button></div>`;
+  el('#x').onclick=closePanel;
+  el('#clear').onclick=showAddDoctor;
+  el('#save').onclick=async ()=>{
+    try{
+      const body={name:el('#nm').value.trim(), phone:el('#ph').value.trim(), email:el('#em').value.trim(), specialty:el('#sp').value.trim()};
+      await j('/api/doctors',{method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+      toast('נשמר'); closePanel(); loadList();
+    }catch(e){ toast('שגיאה: '+e.message)}
+  };
+}
+
+async function openPatient(id){
+  const prof = await j(`/api/patients/${id}/profile`);
+  const p = prof.patient, t = prof.totals;
+  el('#panel').innerHTML = `
+  <div class="flex" style="justify-content:space-between">
+    <h3>${p.first_name} ${p.last_name} · ${p.civil_id}</h3>
+    <div class="flex">
+      <button class="btn" id="edit">עריכה</button>
+      <button class="btn bad" id="del">מחיקה</button>
+      <button class="btn" id="x">✕</button>
+    </div>
+  </div>
+  <div class="row row-3">
+    <div class="kpi"><div class="big">₪${t.worth.toLocaleString('he-IL')}</div><div class="muted">שווי טיפולים</div></div>
+    <div class="kpi"><div class="big tag-green">₪${t.paid.toLocaleString('he-IL')}</div><div class="muted">שולם</div></div>
+    <div class="kpi"><div class="big tag-red">₪${t.owes.toLocaleString('he-IL')}</div><div class="muted">חוב</div></div>
+  </div>
+
+  <div class="flex" style="margin-top:10px">
+    <button class="btn primary" id="addPay">הוספת תשלום</button>
+    <button class="btn" id="addAppt">תור חדש</button>
+  </div>
+
+  <h4>היסטוריית תורים</h4>
+  <table class="table"><thead><tr><th>תאריך</th><th>רופא</th><th>שירות</th><th>מחיר</th><th>סטטוס</th></tr></thead>
+  <tbody>${prof.appointments.map(a=>`<tr><td>${new Date(a.start_at).toLocaleString('he-IL')}</td><td>${a.doctor_name}</td><td>${a.service}</td><td>₪${a.price}</td><td>${a.status}</td></tr>`).join('')}</tbody></table>
+
+  <h4>תשלומים</h4>
+  <table class="table"><thead><tr><th>תאריך</th><th>אמצעי</th><th>סכום</th><th>אסמכתא</th></tr></thead>
+  <tbody>${prof.payments.map(p=>`<tr><td>${new Date(p.created_at).toLocaleString('he-IL')}</td><td>${p.method}</td><td>₪${p.amount}</td><td>${p.receipt_no||p.cheque_no||''}</td></tr>`).join('')}</tbody></table>
+  `;
+  el('#x').onclick=closePanel;
+  el('#del').onclick=async()=>{ if(confirm('לאשר מחיקה?')){ await j(`/api/patients/${id}`,{method:'DELETE'}); toast('נמחק'); closePanel(); loadList(); } };
+  el('#edit').onclick=()=>editPatient(p);
+  el('#addAppt').onclick=()=>newApptFor(p);
+  el('#addPay').onclick=()=>newPayFor(p);
+}
+function editPatient(p){
+  el('#panel').innerHTML = `
+    <div class="flex" style="justify-content:space-between"><h3>עריכת מטופל</h3><button class="btn" id="x">✕</button></div>
+    <div class="row"><div class="flex"><input class="input" id="fn" value="${p.first_name}"><input class="input" id="ln" value="${p.last_name}"></div><div class="flex"><input class="input" id="ph" value="${p.phone||''}"><input class="input" id="em" value="${p.email||''}"></div><textarea class="input" id="nt">${p.notes||''}</textarea></div>
+    <hr class="sep"><button class="btn primary" id="save">שמור</button>`;
+  el('#x').onclick=closePanel;
+  el('#save').onclick=async()=>{
+    await j(`/api/patients/${p.id}`,{method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({first_name:el('#fn').value,last_name:el('#ln').value,phone:el('#ph').value,email:el('#em').value,notes:el('#nt').value})});
+    toast('נשמר'); openPatient(p.id); loadList();
+  }
+}
+async function openDoctor(id){
+  const d = await j(`/api/doctors/${id}`);
+  el('#panel').innerHTML = `
+    <div class="flex" style="justify-content:space-between"><h3>${d.name}</h3><button class="btn" id="x">✕</button></div>
+    <div class="row row-3"><div class="kpi"><div>${d.phone||''}</div><div class="muted">טלפון</div></div><div class="kpi"><div>${d.email||''}</div><div class="muted">אימייל</div></div><div class="kpi"><div>${d.specialty||''}</div><div class="muted">התמחות</div></div></div>
+  `;
+  el('#x').onclick=closePanel;
+}
+function newApptFor(p){
+  el('#panel').innerHTML = `
+    <div class="flex" style="justify-content:space-between"><h3>תור חדש · ${p.first_name} ${p.last_name}</h3><button class="btn" id="x">✕</button></div>
+    <div class="row">
+      <input id="svc" class="input" placeholder="שירות">
+      <input id="price" type="number" class="input" placeholder="מחיר">
+      <input id="when" type="datetime-local" class="input">
+      <input id="doc" class="input" placeholder="מזהה רופא">
+    </div>
+    <hr class="sep"><button class="btn primary" id="save">שמור</button>`;
+  el('#x').onclick=closePanel;
+  el('#save').onclick=async()=>{
+    await j('/api/appointments',{method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({patient_id:p.id, doctor_id:Number(el('#doc').value), service:el('#svc').value, price:Number(el('#price').value||0), start_at:new Date(el('#when').value).toISOString()})});
+    toast('נשמר'); openPatient(p.id);
+  }
+}
+function newPayFor(p){
+  el('#panel').innerHTML = `
+  <div class="flex" style="justify-content:space-between"><h3>תשלום · ${p.first_name} ${p.last_name}</h3><button class="btn" id="x">✕</button></div>
+  <div class="row">
+    <select id="m" class="input"><option value="cash">מזומן</option><option value="card">כרטיס</option><option value="cheque">צ׳ק</option></select>
+    <input id="amt" type="number" class="input" placeholder="סכום">
+    <div id="extra"></div>
+  </div>
+  <hr class="sep"><button class="btn primary" id="save">שמור</button>`;
+  el('#x').onclick=closePanel;
+  const extra=()=>{ const m=el('#m').value; const box=el('#extra'); 
+    if(m==='card'){ box.innerHTML=`<input id="rc" class="input" placeholder="מס׳ קבלה/חשבונית (חובה)">`; }
+    else if(m==='cheque'){ box.innerHTML=`<div class="row"><input class="input" id="ch" placeholder="מס׳ צ׳ק"><div class="flex"><input class="input" id="bk" placeholder="בנק"><input class="input" id="br" placeholder="סניף"></div><div class="flex"><input class="input" id="ac" placeholder="חשבון"><input class="input" id="dd" type="date"></div></div>`; }
+    else{ box.innerHTML=''; }
+  }; extra(); el('#m').onchange=extra;
+  el('#save').onclick=async()=>{
+    const m=el('#m').value; const body={patient_id:p.id, method:m, amount:Number(el('#amt').value)};
+    if(m==='card') body.receipt_no=el('#rc').value;
+    if(m==='cheque'){ body.cheque_no=el('#ch').value; body.bank_no=el('#bk').value; body.branch_no=el('#br').value; body.account_no=el('#ac').value; body.due_date=el('#dd').value;}
+    await j('/api/payments',{method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+    toast('נשמר'); openPatient(p.id);
+  };
+}
+
+el('#btnAddP').onclick=showAddPatient;
+el('#btnAddD').onclick=showAddDoctor;
+el('#tabPatients').onclick=()=>{mode='patients'; loadList();};
+el('#tabDoctors').onclick=()=>{mode='doctors'; loadList();};
+el('#search').oninput=loadList;
+loadList();
+</script>
+</body>
+</html>

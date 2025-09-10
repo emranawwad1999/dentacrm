@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>פרופיל מטופל – X-Clinicot</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 text-gray-900">
+  <div class="max-w-4xl mx-auto p-4 space-y-6">
+    <header class="flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <img src="/app/assets/logo.png" alt="X-Clinicot" class="h-10" />
+        <h1 class="text-2xl font-bold">X-Clinicot</h1>
+      </div>
+      <a href="/app/" class="text-blue-600 underline">⬅ חזרה ללוח</a>
+    </header>
+
+    <section class="bg-white rounded-xl shadow p-4 space-y-6">
+      <!-- Editable patient info -->
+      <div>
+        <h2 class="text-xl font-semibold mb-2">פרטי מטופל</h2>
+        <div class="grid gap-3 md:grid-cols-2">
+          <input id="f_name" class="border rounded-md p-2" placeholder="שם מלא" />
+          <input id="f_phone" class="border rounded-md p-2" placeholder="טלפון" />
+          <input id="f_email" class="border rounded-md p-2" placeholder="אימייל" />
+          <input id="f_notes" class="border rounded-md p-2" placeholder="הערות" />
+        </div>
+        <div class="mt-2 flex gap-2">
+          <button id="btn_save_patient" class="bg-blue-600 text-white px-4 py-2 rounded-md">שמור פרטים</button>
+          <button id="btn_delete" class="bg-red-600 text-white px-4 py-2 rounded-md">מחק מטופל ❌</button>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="grid gap-4 md:grid-cols-3">
+        <div class="bg-gray-50 p-3 rounded-md">
+          <div class="text-sm text-gray-600">תור אחרון</div>
+          <div id="last_appt" class="font-medium"></div>
+        </div>
+        <div class="bg-gray-50 p-3 rounded-md">
+          <div class="text-sm text-gray-600">תור הבא</div>
+          <div id="next_appt" class="font-medium"></div>
+        </div>
+        <div class="bg-gray-50 p-3 rounded-md">
+          <div class="text-sm text-gray-600">סה״כ ביקורים / תשלום</div>
+          <div id="stats" class="font-medium"></div>
+        </div>
+      </div>
+
+      <!-- Payments -->
+      <div class="border-t pt-4">
+        <h2 class="text-xl font-semibold mb-2">תשלומים</h2>
+        <div class="flex gap-2 mb-3">
+          <button id="pay_cash" class="px-3 py-1 rounded-md bg-slate-200">מזומן</button>
+          <button id="pay_card" class="px-3 py-1 rounded-md bg-slate-200">כרטיס אשראי</button>
+          <button id="pay_cheque" class="px-3 py-1 rounded-md bg-slate-200">צ׳ק</button>
+        </div>
+
+        <!-- Cash -->
+        <div id="form_cash" class="hidden bg-gray-100 p-3 rounded-md">
+          <label class="block mb-1">סכום (₪)</label>
+          <input id="cash_amount" type="number" step="0.01" class="border rounded-md p-2 w-48" placeholder="0.00" />
+          <button class="ml-2 px-3 py-2 rounded-md bg-green-600 text-white" onclick="saveCash()">שמור</button>
+        </div>
+
+        <!-- Card -->
+        <div id="form_card" class="hidden bg-gray-100 p-3 rounded-md">
+          <div class="grid gap-2 md:grid-cols-2">
+            <div>
+              <label class="block mb-1">סכום (₪)</label>
+              <input id="card_amount" type="number" step="0.01" class="border rounded-md p-2 w-48" placeholder="0.00" />
+            </div>
+            <div>
+              <label class="block mb-1">מס׳ קבלה</label>
+              <input id="card_receipt" class="border rounded-md p-2 w-48" placeholder="123456" />
+            </div>
+          </div>
+          <button class="mt-2 px-3 py-2 rounded-md bg-green-600 text-white" onclick="saveCard()">שמור</button>
+        </div>
+
+        <!-- Cheque -->
+        <div id="form_cheque" class="hidden bg-gray-100 p-3 rounded-md">
+          <div class="grid gap-2 md:grid-cols-3">
+            <div><label class="block mb-1">סכום (₪)</label><input id="cheque_amount" type="number" step="0.01" class="border rounded-md p-2" /></div>
+            <div><label class="block mb-1">מס׳ צ׳ק</label><input id="cheque_number" class="border rounded-md p-2" /></div>
+            <div><label class="block mb-1">בנק</label><input id="cheque_bank" class="border rounded-md p-2" /></div>
+            <div><label class="block mb-1">סניף</label><input id="cheque_branch" class="border rounded-md p-2" /></div>
+            <div><label class="block mb-1">תאריך צ׳ק</label><input id="cheque_date" type="date" class="border rounded-md p-2" /></div>
+          </div>
+          <button class="mt-2 px-3 py-2 rounded-md bg-green-600 text-white" onclick="saveCheque()">שמור</button>
+        </div>
+
+        <h3 class="text-lg font-semibold mt-4">היסטוריית תשלומים</h3>
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="text-left text-gray-600">
+              <th class="py-1">תאריך</th>
+              <th class="py-1">סוג</th>
+              <th class="py-1">סכום (₪)</th>
+              <th class="py-1">פרטים</th>
+              <th class="py-1">פעולות</th>
+            </tr>
+          </thead>
+          <tbody id="tbl_payments"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const api = (p,o={})=>fetch(p,{headers:{'Content-Type':'application/json'},...o}).then(r=>{if(!r.ok)throw r;return r.json();});
+    const qs = new URLSearchParams(location.search); const patientId = qs.get("id");
+    const $ = id=>document.getElementById(id);
+
+    function show(id){ ['form_cash','form_card','form_cheque'].forEach(x=>$(x).classList.add('hidden')); if(id) $(id).classList.remove('hidden'); }
+    $('pay_cash').onclick=()=>show('form_cash'); $('pay_card').onclick=()=>show('form_card'); $('pay_cheque').onclick=()=>show('form_cheque');
+
+    async function loadProfile(){
+      const d = await api(`/api/patients/${patientId}/profile`);
+      $('f_name').value=d.full_name||''; $('f_phone').value=d.phone||''; $('f_email').value=d.email||''; $('f_notes').value=d.notes||'';
+      $('last_appt').textContent = d.last_appointment ? `${d.last_appointment.date} – ${d.last_appointment.kind} אצל ${d.last_appointment.provider}` : 'אין';
+      $('next_appt').textContent = d.next_appointment ? `${d.next_appointment.date} – ${d.next_appointment.kind} אצל ${d.next_appointment.provider}` : 'אין';
+      $('stats').textContent = `${d.visit_count} | ₪${d.total_paid}`;
+    }
+
+    $('btn_save_patient').addEventListener('click', async ()=>{
+      const body = {
+        full_name: $('f_name').value.trim(),
+        phone: $('f_phone').value.trim() || null,
+        email: $('f_email').value.trim() || null,
+        notes: $('f_notes').value.trim() || null,
+      };
+      if(!body.full_name){ alert('שם נדרש'); return; }
+      await api(`/api/patients/${patientId}`, {method:'PUT', body: JSON.stringify(body)});
+      alert('נשמר'); await loadProfile();
+    });
+
+    $('btn_delete').addEventListener('click', async ()=>{
+      if(!confirm('למחוק את המטופל וכל התורים/התשלומים שלו?')) return;
+      await api(`/api/patients/${patientId}`, {method:'DELETE'});
+      alert('נמחק'); location.href='/app/';
+    });
+
+    async function loadPayments(){
+      const t = $('tbl_payments'); t.innerHTML='';
+      const arr = await api(`/api/patients/${patientId}/payments`);
+      arr.forEach(p=>{
+        const details = p.type==='card' ? `קבלה ${p.receipt_no||''}` :
+                        p.type==='cheque' ? `צ׳ק ${p.cheque_number||''} בנק ${p.bank||''} סניף ${p.branch||''} תאריך ${(p.cheque_date||'').slice(0,10)}` : '';
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="py-1">${p.created_at.replace('T',' ').slice(0,16)}</td>
+          <td class="py-1">${p.type}</td>
+          <td class="py-1">₪${(p.amount?.toFixed ? p.amount.toFixed(2) : p.amount)}</td>
+          <td class="py-1">${details}</td>
+          <td class="py-1">
+            <button class="text-blue-600 underline" onclick='editPayment(${p.id}, ${JSON.stringify(p.amount)})'>ערוך</button>
+            <button class="text-red-600 underline ml-2" onclick="deletePayment(${p.id})">מחק</button>
+          </td>`;
+        t.appendChild(tr);
+      });
+    }
+
+    async function saveCash(){
+      const amount = parseFloat($('cash_amount').value);
+      if(!amount){ alert('סכום נדרש'); return; }
+      await api('/api/payments',{method:'POST', body: JSON.stringify({patient_id:+patientId, amount, type:'cash'})});
+      $('cash_amount').value=''; show(); await loadProfile(); await loadPayments();
+    }
+    async function saveCard(){
+      const amount = parseFloat($('card_amount').value);
+      const receipt_no = $('card_receipt').value.trim();
+      if(!amount || !receipt_no){ alert('סכום ומס׳ קבלה נדרשים'); return; }
+      await api('/api/payments',{method:'POST', body: JSON.stringify({patient_id:+patientId, amount, type:'card', receipt_no})});
+      $('card_amount').value=''; $('card_receipt').value=''; show(); await loadProfile(); await loadPayments();
+    }
+    async function saveCheque(){
+      const amount = parseFloat($('cheque_amount').value);
+      const cheque_number = $('cheque_number').value.trim();
+      const bank = $('cheque_bank').value.trim();
+      const branch = $('cheque_branch').value.trim();
+      const cheque_date = $('cheque_date').value ? $('cheque_date').value + "T00:00:00" : null;
+      if(!amount || !cheque_number){ alert('סכום ומס׳ צ׳ק נדרשים'); return; }
+      await api('/api/payments',{method:'POST', body: JSON.stringify({patient_id:+patientId, amount, type:'cheque', cheque_number, bank, branch, cheque_date})});
+      ['cheque_amount','cheque_number','cheque_bank','cheque_branch','cheque_date'].forEach(id=>$(id).value='');
+      show(); await loadProfile(); await loadPayments();
+    }
+
+    async function deletePayment(id){
+      if(!confirm('למחוק תשלום?')) return;
+      await api(`/api/payments/${id}`, {method:'DELETE'});
+      await loadProfile(); await loadPayments();
+    }
+    window.deletePayment = deletePayment;
+
+    async function editPayment(id, currentAmount){
+      const v = prompt('סכום חדש (₪):', currentAmount);
+      if(!v) return;
+      const amount = parseFloat(v);
+      if(!amount || amount <= 0){ alert('סכום לא חוקי'); return; }
+      await api(`/api/payments/${id}`, {method:'PUT', body: JSON.stringify({amount})});
+      await loadProfile(); await loadPayments();
+    }
+    window.editPayment = editPayment;
+
+    loadProfile().then(loadPayments);
+  </script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8"/>
+  <title>X-Clinicot — תורים</title>
+  <link rel="stylesheet" href="/app/app.css">
+</head>
+<body>
+<header><b>X-Clinicot</b> · תורים</header>
+<main class="card">
+  <div class="flex" style="gap:12px">
+    <button class="btn" id="tabUpcoming">קרובים</button>
+    <button class="btn" id="tabPast">עבר</button>
+    <span class="muted" style="margin-inline-start:auto"><a href="/app/dashboard.html">ראשי</a></span>
+  </div>
+  <hr class="sep">
+  <table class="table" id="tbl"><thead><tr><th>תאריך</th><th>מטופל</th><th>רופא</th><th>שירות</th><th>מחיר</th><th>סטטוס</th><th>פעולות</th></tr></thead><tbody></tbody></table>
+</main>
+<script>
+const tb=()=>document.querySelector('#tbl tbody');
+async function j(u,o){const r=await fetch(u,o); if(!r.ok) throw new Error(await r.text()); return r.json();}
+let mode='up';
+async function load(){
+  const list=await j('/api/appointments');
+  const now=new Date().toISOString();
+  const rows=list.filter(x=> mode==='up' ? x.start_at>=now : x.start_at<now);
+  tb().innerHTML='';
+  for(const a of rows){
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${new Date(a.start_at).toLocaleString('he-IL')}</td><td>${a.patient_id}</td><td>${a.doctor_id}</td><td>${a.service}</td><td>₪${a.price}</td><td>${a.status}</td><td>
+      <button data-id="${a.id}" data-act="confirm" class="btn">אשר</button>
+      <button data-id="${a.id}" data-act="arrived" class="btn good">הגיע</button>
+      <button data-id="${a.id}" data-act="no_show" class="btn">לא הגיע</button>
+      <button data-id="${a.id}" data-act="cancel" class="btn bad">בטל</button>
+    </td>`;
+    tb().appendChild(tr);
+  }
+  tb().onclick=async(e)=>{
+    const b=e.target.closest('button'); if(!b) return; const id=b.dataset.id, act=b.dataset.act;
+    await j(`/api/appointments/${id}/${act}`,{method:'POST'}); load();
+  };
+}
+document.getElementById('tabUpcoming').onclick=()=>{mode='up'; load();};
+document.getElementById('tabPast').onclick=()=>{mode='past'; load();};
+load();
+</script>
+</body>
+</html>

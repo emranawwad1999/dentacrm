@@ -1,0 +1,42 @@
+<!doctype html><html lang="he" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>X-Clinicot – רופאים</title>
+<link rel="stylesheet" href="/app/style.css">
+<script defer src="/app/app.js"></script>
+</head><body>
+<div class="sidebar">
+  <div class="logo">X-Clinicot</div>
+  <nav>
+    <a href="/app/index.html">לוח ראשי</a>
+    <a href="/app/patients.html">מטופלים</a>
+    <a href="/app/doctors.html">רופאים</a>
+    <a href="/app/appointments.html">תורים</a>
+    <a href="/app/payments.html">תשלומים</a>
+  </nav>
+</div>
+
+<div class="main">
+  <header class="header"><div class="grow"></div></header>
+  <div class="container row">
+    <div class="col card" style="max-width:420px">
+      <h3 style="margin-top:0">רשימת רופאים</h3>
+      <ul id="doctorsList" class="list" style="max-height:70vh;overflow:auto"></ul>
+    </div>
+    <div class="col card">
+      <h3 style="margin-top:0">פרטי רופא</h3>
+      <form id="doctorForm" class="grid cols2">
+        <input type="hidden" name="id">
+        <div><label>שם מלא</label><input name="full_name" class="input" required></div>
+        <div><label>טלפון</label><input name="phone" class="input"></div>
+        <div><label>אימייל</label><input name="email" class="input"></div>
+        <div><label>התמחות</label><input name="specialty" class="input"></div>
+        <div class="col" style="grid-column:1 / -1"><label>הערות</label><textarea name="notes" rows="3" class="input"></textarea></div>
+        <div style="grid-column:1 / -1;display:flex;gap:8px">
+          <button class="btn" type="submit">שמור</button>
+          <button class="btn warn" type="button" id="deleteDoctor">מחק</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+</body></html>
